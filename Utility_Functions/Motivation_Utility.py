@@ -216,8 +216,8 @@ def comparison_plot(params, name,
     # Target distribution level sets
     # ============================================================
 
-    x_limits = (-40, 40)
-    y_limits = (-15, 45)
+    x_limits = (-35, 35)
+    y_limits = (-10, 30)
 
     theta1 = np.linspace(*x_limits, 500)
     theta2 = np.linspace(*y_limits, 500)
@@ -304,18 +304,22 @@ def comparison_plot(params, name,
     num_super_chains = super_chain
     num_sub_chains = sub_chain
 
-    # Get distinct base colors for each superchain
+    # Assign visually distinct base colors to each superchain
     base_colors = [
         mcolors.to_rgb(color)
-        for color in cc.glasbey[:super_chain]
+        for color in cc.glasbey[:num_super_chains]
     ]
 
-    # Each superchain has num_sub_chains subchains
-    shades = np.linspace(0.35, 1.0, num_sub_chains)
+    # Different lightness levels for subchains within each superchain
+    # Preserve the base hue so subchains remain visually grouped.
+    lightness_levels = np.linspace(0.35, 0.85, num_sub_chains)
 
     for k in range(num_super_chains):
 
         base_color = base_colors[k]
+
+        # Convert base color to HLS
+        h, l, s = mcolors.rgb_to_hsv(base_color)
 
         for m in range(num_sub_chains):
 
@@ -324,13 +328,11 @@ def comparison_plot(params, name,
             if idx >= len(MSC_C):
                 continue
 
-            shade = shades[m]
+            # Generate different shades within the same color family
+            shade = lightness_levels[m]
 
-            # Blend the base color with white
-            color = (
-                shade * base_color[0] + (1 - shade),
-                shade * base_color[1] + (1 - shade),
-                shade * base_color[2] + (1 - shade),
+            color = mcolors.hsv_to_rgb(
+                [h, s, shade]
             )
 
             axes[2].scatter(
@@ -338,7 +340,7 @@ def comparison_plot(params, name,
                 MSC_C[idx, 1],
                 s=20,
                 color=color,
-                alpha=0.8,
+                alpha=0.85,
                 zorder=2
             )
 

@@ -3,6 +3,9 @@ name: Publish Quarto website
 on:
   push:
     branches: main
+    paths:
+      - 'website/**'
+      - '.github/workflows/publish.yml'
   workflow_dispatch:
 
 permissions:
@@ -26,6 +29,26 @@ jobs:
 
       - name: Render website
         run: quarto render website
+
+      - name: Verify website output
+        run: |
+          echo "Current working directory:"
+          pwd
+
+          echo "Checking website/_site:"
+          if [ -f "website/_site/index.html" ]; then
+            echo "SUCCESS: index.html exists"
+            echo "Total file count:"
+            find website/_site -type f | wc -l
+            echo "Directory size:"
+            du -sh website/_site
+          else
+            echo "ERROR: index.html not found"
+            echo "Checking possible output locations:"
+            ls -lah website/
+            ls -lah website/_site/ || true
+            exit 1
+          fi
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
