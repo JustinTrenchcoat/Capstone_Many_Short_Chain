@@ -477,7 +477,7 @@ def plot_iterations(
                 linewidth=1.5
             )
 
-        ax.set_title(f"Iteration {iteration}")
+        ax.set_title(f"Simulation {iteration}")
         ax.set_xlabel("Warmup Length")
         ax.set_ylabel(metric)
         ax.set_yscale("log")
@@ -692,7 +692,7 @@ def plot_single_iteration(
             linewidth=1.5
         )
 
-    ax.set_title(f"Iteration {iteration}")
+    ax.set_title(f"Simulation {iteration}")
     ax.set_xlabel("Warmup Length")
     ax.set_ylabel(metric)
     ax.set_yscale("log")
