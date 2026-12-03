@@ -6,6 +6,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.stats import f
 
+
 def plot_transformed_rhat_with_f(
     df,
     distribution_name,
@@ -15,10 +16,7 @@ def plot_transformed_rhat_with_f(
     bins="auto"
 ):
 
-    if len(warmups) != 9:
-        raise ValueError(
-            "warmups must contain exactly 9 Warmup Length values."
-        )
+    import math
 
     df_num = K - 1
     df_den = K * (M - 1)
@@ -26,34 +24,28 @@ def plot_transformed_rhat_with_f(
     # --------------------------------------------------
     # Theoretical F quantiles
     # --------------------------------------------------
-    f_q05 = f.ppf(
-        0.05,
-        df_num,
-        df_den
-    )
-
-    f_q95 = f.ppf(
-        0.95,
-        df_num,
-        df_den
-    )
-
-    f_q999 = f.ppf(
-        0.999,
-        df_num,
-        df_den
-    )
+    f_q05 = f.ppf(0.05, df_num, df_den)
+    f_q95 = f.ppf(0.95, df_num, df_den)
+    f_q999 = f.ppf(0.999, df_num, df_den)
 
     # --------------------------------------------------
-    # Create 3 x 3 subplot grid
+    # Dynamically determine subplot grid
+    # Always use 3 columns
     # --------------------------------------------------
+    n_cols = 3
+    n_rows = math.ceil(len(warmups) / n_cols)
+
+    if len(warmups) == 0:
+        raise ValueError("warmups must contain at least one value.")
+
     fig, axes = plt.subplots(
-        3,
-        3,
-        figsize=(18, 14),
+        n_rows,
+        n_cols,
+        figsize=(18, 5 * n_rows),
         dpi=300,
         sharex=False,
-        sharey=False
+        sharey=False,
+        squeeze=False
     )
 
     axes = axes.flatten()
@@ -63,9 +55,6 @@ def plot_transformed_rhat_with_f(
     # --------------------------------------------------
     for ax, warmup in zip(axes, warmups):
 
-        # ----------------------------------------------
-        # Select rows for this warmup length
-        # ----------------------------------------------
         warmup_data = df.loc[
             df["Warmup Length"] == warmup
         ]
@@ -73,55 +62,38 @@ def plot_transformed_rhat_with_f(
         # ----------------------------------------------
         # Select Rhat values
         # ----------------------------------------------
-        rhat_data = warmup_data[
-            "Rhat"
-        ].dropna()
+        rhat_data = warmup_data["Rhat"].dropna()
 
-        # ----------------------------------------------
-        # Convert Rhat to NumPy floats
-        #
-        # Does NOT modify the DataFrame.
-        # ----------------------------------------------
         rhat_values = np.asarray(
-            [
-                float(x)
-                for x in rhat_data
-            ],
+            [float(x) for x in rhat_data],
             dtype=float
         )
 
         # ----------------------------------------------
         # Calculate average MSE
         # ----------------------------------------------
-        mse_data = warmup_data[
-            "MSE"
-        ].dropna()
+        mse_data = warmup_data["MSE"].dropna()
 
         mse_values = np.asarray(
-            [
-                float(x)
-                for x in mse_data
-            ],
+            [float(x) for x in mse_data],
             dtype=float
         )
 
-        if len(mse_values) > 0:
-            avg_mse = np.mean(mse_values)
-        else:
-            avg_mse = np.nan
+        avg_mse = (
+            np.mean(mse_values)
+            if len(mse_values) > 0
+            else np.nan
+        )
 
         # ----------------------------------------------
         # Handle missing Rhat data
         # ----------------------------------------------
         if len(rhat_values) == 0:
 
-            ax.set_title(
-                f"Warmup Length = {warmup}"
-            )
+            ax.set_title(f"Warmup Length = {warmup}")
 
             ax.text(
-                0.5,
-                0.5,
+                0.5, 0.5,
                 "No data",
                 ha="center",
                 va="center",
@@ -132,34 +104,21 @@ def plot_transformed_rhat_with_f(
 
         # ----------------------------------------------
         # Transform Rhat into F statistic
-        #
         # F = (Rhat^2 - 1) * M
         # ----------------------------------------------
-        f_values = (
-            (rhat_values ** 2 - 1)
-            * M
-        )
+        f_values = (rhat_values ** 2 - 1) * M
 
-        # ----------------------------------------------
-        # Remove invalid values
-        # ----------------------------------------------
         f_values = f_values[
             np.isfinite(f_values) &
             (f_values >= 0)
         ]
 
-        # ----------------------------------------------
-        # Handle case where no valid F values remain
-        # ----------------------------------------------
         if len(f_values) == 0:
 
-            ax.set_title(
-                f"Warmup Length = {warmup}"
-            )
+            ax.set_title(f"Warmup Length = {warmup}")
 
             ax.text(
-                0.5,
-                0.5,
+                0.5, 0.5,
                 "No valid F values",
                 ha="center",
                 va="center",
@@ -172,31 +131,18 @@ def plot_transformed_rhat_with_f(
         # Empirical distribution
         # ==================================================
 
-        # ----------------------------------------------
-        # Overflow cutoff
-        #
-        # Everything above the theoretical 99.9th
-        # percentile goes into one overflow bin.
-        # ----------------------------------------------
         overflow_cutoff = f_q999
 
-        # Main region
         f_main = f_values[
             f_values <= overflow_cutoff
         ]
 
-        # Overflow region
         f_overflow = f_values[
             f_values > overflow_cutoff
         ]
 
         # ----------------------------------------------
         # Determine automatic histogram bins
-        #
-        # IMPORTANT:
-        # The extreme values are excluded when determining
-        # the automatic bin widths, so they cannot stretch
-        # the histogram.
         # ----------------------------------------------
         if len(f_main) > 0:
 
@@ -205,21 +151,17 @@ def plot_transformed_rhat_with_f(
                 bins=bins
             )
 
-            # Make the final regular bin terminate
-            # exactly at the overflow cutoff.
             bin_edges[-1] = overflow_cutoff
 
         else:
 
-            # Extremely unlikely, but handle the case
-            # where every observation is an overflow value.
             bin_edges = np.array([
                 0.0,
                 overflow_cutoff
             ])
 
         # ----------------------------------------------
-        # Calculate counts for normal bins
+        # Calculate counts
         # ----------------------------------------------
         if len(f_main) > 0:
 
@@ -235,12 +177,6 @@ def plot_transformed_rhat_with_f(
                 dtype=int
             )
 
-        # ----------------------------------------------
-        # Convert counts to probability density
-        #
-        # Integral of the histogram over all bins
-        # will approximately equal 1, including overflow.
-        # ----------------------------------------------
         widths = np.diff(bin_edges)
 
         density = (
@@ -267,8 +203,6 @@ def plot_transformed_rhat_with_f(
         # ----------------------------------------------
         if len(f_overflow) > 0:
 
-            # Give the overflow bin the same visual width
-            # as the final regular bin.
             bin_width = widths[-1]
 
             overflow_density = (
@@ -286,7 +220,6 @@ def plot_transformed_rhat_with_f(
                 edgecolor="black"
             )
 
-            # Label overflow bin
             ax.text(
                 overflow_cutoff + bin_width / 2,
                 overflow_density,
@@ -298,24 +231,16 @@ def plot_transformed_rhat_with_f(
             )
 
         # ----------------------------------------------
-        # Determine x-axis range
-        #
-        # The overflow bin is the rightmost visible bin.
-        # Extreme observations do not stretch the axis.
+        # X-axis range
         # ----------------------------------------------
         bin_width = widths[-1]
 
         x_min = 0.0
-
-        x_max = (
-            overflow_cutoff
-            + bin_width
-        )
+        x_max = overflow_cutoff + bin_width
 
         # ==================================================
         # Theoretical F distribution
         # ==================================================
-
         x = np.linspace(
             x_min,
             x_max,
@@ -336,7 +261,7 @@ def plot_transformed_rhat_with_f(
         )
 
         # ----------------------------------------------
-        # 5th percentile
+        # Theoretical percentiles
         # ----------------------------------------------
         ax.axvline(
             f_q05,
@@ -346,9 +271,6 @@ def plot_transformed_rhat_with_f(
             c="red"
         )
 
-        # ----------------------------------------------
-        # 95th percentile
-        # ----------------------------------------------
         ax.axvline(
             f_q95,
             linestyle="--",
@@ -360,14 +282,8 @@ def plot_transformed_rhat_with_f(
         # ==================================================
         # Labels
         # ==================================================
-
-        ax.set_xlabel(
-            r"$(\hat{R}^2 - 1)M$"
-        )
-
-        ax.set_ylabel(
-            "Density"
-        )
+        ax.set_xlabel(r"$(\hat{R}^2 - 1)M$")
+        ax.set_ylabel("Density")
 
         ax.set_title(
             f"Warmup Length = {warmup}"
@@ -376,47 +292,38 @@ def plot_transformed_rhat_with_f(
         # ----------------------------------------------
         # Display average MSE
         # ----------------------------------------------
-        if np.isfinite(avg_mse):
-
-            ax.text(
-                0.97,
-                0.95,
-                f"Avg MSE = {avg_mse:.4g}",
-                transform=ax.transAxes,
-                ha="right",
-                va="top",
-                fontsize=11,
-                bbox=dict(
-                    boxstyle="round",
-                    alpha=0.8
-                )
-            )
-
-        else:
-
-            ax.text(
-                0.97,
-                0.95,
-                "Avg MSE = N/A",
-                transform=ax.transAxes,
-                ha="right",
-                va="top",
-                fontsize=11
-            )
-
-        ax.grid(
-            alpha=0.3
+        mse_label = (
+            f"Avg MSE = {avg_mse:.4g}"
+            if np.isfinite(avg_mse)
+            else "Avg MSE = N/A"
         )
 
-        ax.set_xlim(
-            x_min,
-            x_max
+        ax.text(
+            0.97,
+            0.95,
+            mse_label,
+            transform=ax.transAxes,
+            ha="right",
+            va="top",
+            fontsize=11,
+            bbox=dict(
+                boxstyle="round",
+                alpha=0.8
+            )
         )
+
+        ax.grid(alpha=0.3)
+        ax.set_xlim(x_min, x_max)
+
+    # --------------------------------------------------
+    # Hide unused subplot axes
+    # --------------------------------------------------
+    for ax in axes[len(warmups):]:
+        ax.set_visible(False)
 
     # ==================================================
     # Overall title
     # ==================================================
-
     fig.suptitle(
         f"Transformed Rhat and Theoretical F Distribution\n"
         f"Target Distribution: {distribution_name}",
@@ -426,8 +333,11 @@ def plot_transformed_rhat_with_f(
     # ==================================================
     # Shared legend
     # ==================================================
-
-    handles, labels = axes[0].get_legend_handles_labels()
+    # Find the first axis with plotted legend entries
+    for ax in axes[:len(warmups)]:
+        handles, labels = ax.get_legend_handles_labels()
+        if handles:
+            break
 
     fig.legend(
         handles,
@@ -440,12 +350,12 @@ def plot_transformed_rhat_with_f(
     # ==================================================
     # Layout
     # ==================================================
-
     plt.tight_layout(
         rect=[0, 0, 1, 0.88]
     )
 
-    plt.show() 
+    plt.show()
+
 
 def single_plot_rhat_histogram_with_pdf(
     df,
