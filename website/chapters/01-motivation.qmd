@@ -3,19 +3,105 @@ title: "1. Before It All Started"
 ---
 
 # Why Many Short Chains?
-
-[Introduce MCMC and briefly explain its role in sampling from complex probability distributions.]
+In Bayesian inference, the posterior distribution of interest is often difficult to sample from directly, particularly when the posterior has a high-dimensional or otherwise complex structure. Markov Chain Monte Carlo (MCMC) provides a class of computational methods for generating samples from such distributions. In many MCMC methods, it suffices to evaluate the target posterior density up to a normalizing constant. 
+As mentioned in the home page, parallel computing hardware makes it possible to execute a large number of chains simultaneously. Recent GPU-friendly MCMC implementations can execute thousands of chains simultaneously with relatively modest increases in wall-clock time compared with running a single chain [@lao2020tfpmcmcmodernmarkovchain]. Previous work has further suggested that increasing the number of chains can compensate for a shorter sampling phase, providing an alternative allocation of computational resources between the number of chains and the length of each chain [@Rosenthal1999ParallelCA]. 
 
 ## Warmup and Sampling
+In practice, MCMC algorithms typically include an initial warm-up ^[Some authors use the term "burn-in" instead.] period before samples are retained for posterior inference. During warm-up, the chain starts from its initial state and explores the target distribution. Depending on the sampling algorithm, this period may also be used to adapt algorithm-specific parameters, such as the step size and mass matrix in Hamiltonian Monte Carlo (HMC). Following warm-up, the algorithm enters the sampling phase, during which draws are retained to estimate posterior quantities, and samples generated during warm-up are typically discarded. The choice of warm-up length is important because insufficient warm-up may leave the sampler poorly adapted or the chain in a transient sampling regime, potentially affecting the quality of subsequent posterior estimates.
 
-[Explain the two phases.]
+## Convergence Diagnostics
+In practical applications, MCMC algorithms are run for a finite number of iterations. If the chain has not sufficiently approached its stationary distribution, the retained samples may still be influenced by the initial state or may fail to explore important regions of the posterior, introducing bias into posterior estimates and compromising subsequent inference. Since the target distribution is generally not known in a form that allows us to directly verify the adequacy of the sampled distribution, convergence diagnostics are used to provide evidence about the behavior of the chains. One widely used convergence diagnostic is the potential scale reduction factor, $\widehat{R}$, which compares the variation within individual chains with the variation across multiple chains. The underlying intuition is that chains sampling from the same stationary distribution should exhibit similar sampling behavior, such that the between-chain variation becomes comparable to the within-chain variation.
 
-[Insert warmup/sampling diagram.]
+### Classical $\widehat{R}$
+Classical $\widehat{R}$ ([@Rhat]) was introduced as a diagnostic for assessing convergence using multiple independently initialized chains. For a scalar quantity of interest, let $M$ denote the number of chains and $N$ the number of retained samples per chain. The within-chain variance is defined as
+$W = \frac{1}{M}\sum_{m=1}^{M}s_m^2$,
+where $s_m^2$ is the sample variance of the $m$-th chain. The between-chain variance is based on the differences between the individual chain means and the overall mean. Combining these two sources of variation gives an estimate of the marginal variance,
+$\widehat{\operatorname{var}}^{+}=\frac{N-1}{N}W+\frac{1}{N}B$,
+where $B$ is the scaled between-chain variance. The classical potential scale reduction factor is then
+$\widehat{R}=\sqrt{\frac{\widehat{\operatorname{var}}^{+}}{W}}$.
+When chains have converged to the same stationary distribution, the between-chain and within-chain variations are expected to become comparable, resulting in $\widehat{R}$ approaching one. Values substantially greater than one suggest that the chains may not have adequately converged.
 
-## Why Multiple Chains?
+### Nested $\widehat{R}$
+Following [@nestedR], $\widehat{R_{\nu}}$ organizes multiple MCMC chains into a hierarchical structure consisting of superchains and subchains. Specifically, let $K$ denote the number of superchains, with each superchain containing $M$ subchains. Each subchain generates $N$ retained samples. Figure@fig-msc-diagram illustrates this organization.
+![Hierarchical organization of MCMC chains into K superchains, each containing M sub-chains. Each subchain consists of N retained samples.](../figures/chapter01/msc_diagram.png){#fig-msc-diagram}
 
-[Explain the traditional use of multiple chains and introduce the intuition behind (\widehat{R}): comparing within-chain and between-chain variation can help identify when chains have not mixed consistently. 
-Then extend this idea to modern parallel hardware: running multiple chains concurrently creates an opportunity to scale MCMC sampling, motivating the investigation of many short chains.]
+The resulting samples are indexed as
+$$
+    \theta^{(nmk)}, \qquad
+    n=1,\ldots,N,\quad
+    m=1,\ldots,M,\quad
+    k=1,\ldots,K,
+$$
+where $n$, $m$, and $k$ index samples, subchains, and superchains, respectively. Suppose the goal is to estimate $\mathbb{E}_{\pi}[f(\theta)]$, where $f$ is a scalar-valued function and $\operatorname{Var}_{\pi}[f(\theta)] < \infty$. For each superchain $k$, the sample mean is defined as
+$$
+    \bar{f}^{(\cdot mk)}
+    = \frac{1}{N}\sum_{n=1}^{N} f^{(nmk)},
+$$
+for subchain $m$, and
+$$
+    \bar{f}^{(\cdot \cdot k)}
+    = \frac{1}{MN}\sum_{m=1}^{M}\sum_{n=1}^{N} f^{(nmk)}
+$$
+for the entire superchain. The final Monte Carlo estimator is obtained by averaging the sample means across the $K$ superchains:
+$$
+    \bar{f}^{(\cdots)}
+    = \frac{1}{K}\sum_{k=1}^{K}\bar{f}^{(\cdot \cdot k)}.
+$$
+$\widehat{R_{\nu}}$ compares the variation between superchain means with the variation within superchains. First, the between-superchain variance is estimated by
+$$
+    \widehat{B}_{\nu}
+    = \frac{1}{K-1}
+      \sum_{k=1}^{K}
+      \left(
+        \bar{f}^{(\cdot \cdot k)}-\bar{f}^{(\cdots)}
+      \right)^2.
+$$
+Next, the within-superchain variance is estimated as
+$$
+    \widehat{W}_{\nu}
+    = \frac{1}{K}\sum_{k=1}^{K}
+      \left(\widetilde{B}_k+\widetilde{W}_k\right),
+$$
+where $\widetilde{B}_k$ and $\widetilde{W}_k$ estimate the between-subchain and within-subchain variance, respectively:
+$$
+    \widetilde{B}_k =
+    \begin{cases}
+      \displaystyle
+      \frac{1}{M-1}\sum_{m=1}^{M}
+      \left(
+        \bar{f}^{(\cdot mk)}-\bar{f}^{(\cdot \cdot k)}
+      \right)^2, & M>1,\\[8pt]
+      0, & M=1,
+    \end{cases}
+$$
+and
+$$
+    \widetilde{W}_k =
+    \begin{cases}
+      \displaystyle
+      \frac{1}{M}\sum_{m=1}^{M}
+      \frac{1}{N-1}\sum_{n=1}^{N}
+      \left(
+        f^{(nmk)}-\bar{f}^{(\cdot mk)}
+      \right)^2, & N>1,\\[8pt]
+      0, & N=1.
+    \end{cases}
+$$
+
+Finally, the $\widehat{R_{\nu}}$ statistic is defined as
+$$
+    \widehat{R}_{\nu}
+    = \sqrt{
+        \frac{\widehat{W}_{\nu}+\widehat{B}_{\nu}}
+             {\widehat{W}_{\nu}}
+      }
+    = \sqrt{
+        1+\frac{\widehat{B}_{\nu}}{\widehat{W}_{\nu}}
+      }.
+$$
+Here, $\widehat{B}_{\nu}$ measures the variation between the superchain-level estimates, while $\widehat{W}_{\nu}$ captures the variation within superchains. A value close to one indicates that the variation between superchain means is small relative to the within-superchain variation.
+
+
 
 ## Comparing Chain Configurations
 
