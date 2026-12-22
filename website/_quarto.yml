@@ -2,7 +2,8 @@ project:
   type: website
   resources:
   - figures/
-
+bibliography: references.bib
+csl: apa.csl
 website:
   title: "Many-Short-Chain MCMC"
   
