@@ -22,7 +22,7 @@ $\widehat{R}=\sqrt{\frac{\widehat{\operatorname{var}}^{+}}{W}}$.
 When chains have converged to the same stationary distribution, the between-chain and within-chain variations are expected to become comparable, resulting in $\widehat{R}$ approaching one. Values substantially greater than one suggest that the chains may not have adequately converged.
 
 ### Nested $\widehat{R}$
-Following [@nestedR], $\widehat{R_{\nu}}$ organizes multiple MCMC chains into a hierarchical structure consisting of superchains and subchains. Specifically, let $K$ denote the number of superchains, with each superchain containing $M$ subchains. Each subchain generates $N$ retained samples. Figure@fig-msc-diagram illustrates this organization.
+Following [@nestedR], $\widehat{R_{\nu}}$ organizes multiple MCMC chains into a hierarchical structure consisting of superchains and subchains. Specifically, let $K$ denote the number of superchains, with each superchain containing $M$ subchains. Each subchain generates $N$ retained samples. Figure @fig-msc-diagram illustrates this organization.
 ![Hierarchical organization of MCMC chains into K superchains, each containing M sub-chains. Each subchain consists of N retained samples.](../figures/chapter01/msc_diagram.png){#fig-msc-diagram}
 
 The resulting samples are indexed as
