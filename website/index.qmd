@@ -25,6 +25,7 @@ The investigation^[Initially!] is organized around several questions:
 - How do we exploit the relationship captured to utilize nested R-hat in practice?
 
 After some investigations, we had more questions^[and sub-questions], and the original questions were not really answered:
+
 - How does initialization affect convergence across different target distributions and dimensions?
   - Why does pathfinder-assisted initialization has (relatively) bad performance for certain target distributions?
 - Can alternative initialization strategies improve the efficiency or reliability of warmup? How do we quantify the effects?
