@@ -4,31 +4,35 @@ title: "Many-Short-Chain MCMC"
 
 ## Overview
 
-This project investigates **many-short-chain Markov chain Monte Carlo (MCMC)** for Bayesian inference, with a particular focus on **convergence diagnostics and initialization strategies**.
+This project investigates **many-short-chain Markov chain Monte Carlo (MCMC)** for Bayesian inference, with a particular focus on **convergence diagnostics** and **initialization strategies**.
 
 Modern computing makes it increasingly practical to run many MCMC chains in parallel. 
-This creates potential advantages for both computational efficiency and convergence assessment, but also raises an important question: 
+This creates potential advantages for computational efficiency, but also raises an important question: 
 **what can we reliably learn from many relatively short chains, and how do initialization and warmup affect that assessment?**
 
-A central focus of this project is **nested $\hat{R}$ (nested R-hat)**, a convergence diagnostic designed for parallel MCMC that provides information about convergence at the level of individual dimensions. 
+A central focus of this project is **nested $\hat{R}$ (nested R-hat)**, a convergence diagnostic designed for parallel MCMC that provides information about convergence at the level of individual dimensions of target distributions. 
 The original implementation and accompanying experiments are available in [Dr. Charles Margossian's nested R-hat repository](https://github.com/charlesm93/nested-rhat).
 
-The project also examines **initialization strategies**, including constrained and naive initialization as well as Pathfinder-based approaches. 
+The project extends beyond the original paper and examines **initialization strategies**, including initialization techniques mentioned in the paper (Constrained and Naive Initialization) as well as other potentially novel and insightful strategies. 
 By varying warmup length, target distributions, dimensionality, and posterior geometry, the experiments aim to better understand the interaction between initialization, warmup, convergence diagnostics, and sampling accuracy.
 
 ## Research Questions
 
-The investigation is organized around several questions:
+The investigation^[Initially!] is organized around several questions:
 
 - How does nested R-hat behave as many-short-chain MCMC progresses through warmup and sampling?
 - How does nested R-hat relate to measures of sampling error?
+- How do we exploit the relationship captured to utilize nested R-hat in practice?
+
+After some investigations, we had more questions^[and sub-questions], and the original questions were not really answered:
 - How does initialization affect convergence across different target distributions and dimensions?
-- Can alternative initialization strategies improve the efficiency or reliability of warmup?
+  - Why does pathfinder-assisted initialization has (relatively) bad performance for certain target distributions?
+- Can alternative initialization strategies improve the efficiency or reliability of warmup? How do we quantify the effects?
 - How do dimensionality and target geometry influence these relationships?
 
 ## Research Journey
 
-The project developed through a sequence of increasingly controlled experiments, beginning with reproduction of existing nested R-hat results and extending toward cross-framework validation, initialization studies, and controlled experiments on multivariate normal targets.
+The project developed through a sequence of increasingly controlled experiments, beginning with reproduction of existing nested R-hat results and extending toward cross-framework validation, initialization strategies, and controlled experiments on multivariate normal targets.
 
 Explore the research process:
 
