@@ -27,13 +27,12 @@ flowchart TD
     --> G["Investigate alternative initialization strategies<br/>(Ongoing)"]
 ```
 
-Each stage was motivated by observations or questions raised in the preciding experiments The following chapters document this progression in more detail.
+Each stage was motivated by observations or questions raised in the preciding experiments. The following chapters document this progression in more detail.
 
 ## Chapters
 
-### 1. Motivation
+### 1. Motivation: Why consider many-short-chain MCMC in the first place?  
 
-Why consider many-short-chain MCMC in the first place?  
 This chapter introduces the computational motivation behind running many short chains in parallel, comparing the traditional use of a small number of long chains consecutively and the many-short-chain setting. The comparison provides the context for studying how convergence assessment may behave when MCMC computation is distributed across many short chains.
 
 [Read the chapter →](chapters/01-motivation.qmd)
@@ -76,7 +75,7 @@ The chapter presents selected highlight plots and comparisons between sampling e
 
 [Read the chapter →](chapters/05-more-experiments.qmd)
 
-### 6. Clustering-Based Initialization
+### 6. Clustering-Based Initialization (On-Going)
 
 Building on the previous experiments, this chapter explores alternative initialization strategies based on clustering.
 
