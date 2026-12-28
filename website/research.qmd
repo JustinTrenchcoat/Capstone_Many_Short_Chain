@@ -6,110 +6,82 @@ title: "Research"
 
 Markov chain Monte Carlo (MCMC) is a fundamental tool for Bayesian inference, but its computational structure creates a tension between **efficient computation** and **reliable convergence assessment**.
 
-Traditional MCMC workflows often rely on a small number of relatively long chains. 
-With modern computing hardware, however, it is increasingly practical to run a much larger number of shorter chains in parallel. 
-This many-short-chain approach changes both how computation can be organized and how convergence should be assessed.
+Traditional MCMC workflows often rely on a small number of relatively long chains. With modern computing hardware and software, however, it is increasingly practical to run a much larger number of shorter chains in parallel with some gains. This many-short-chain approach changes both how computation can be organized and how convergence should be assessed.
 
-This project focuses on understanding that setting. 
-In particular, it investigates how nested $\hat{R}$ (nested R-hat) behaves when many chains are run in parallel, how its behavior relates to sampling accuracy, and how initialization and warmup affect the resulting convergence assessment.
-
-## The Central Question
-
-The central question of this project is:
-
-> **How can we understand and reliably assess convergence in many-short-chain MCMC, and how do initialization and warmup influence that assessment?**
-
-This question leads to several related questions:
-
-- How does nested R-hat change as MCMC progresses through warmup?
-- How closely does nested R-hat track sampling accuracy?
-- Do different dimensions of the target distribution exhibit different convergence behavior?
-- How does the choice of initialization affect the behavior of the sampler and its converegence diagnostics?
-- Can alternative initialization strategies, such as Pathfinder-based initialization, reduce the amount of warmup required?
-- How do target dimensionanlity and geometry influence these relationships?
-
-Rather than treating these questions independently, the project approaches them as parts of the same investigation: 
-understanding the interaction between **sampling, initialization, warmup, and convergence diagnostics**.
-
-## From Reproduction to Investigation
-
-The project began by reproducing experiments from the original work on nested R-hat. 
-Reproduction served two purposes: establishing a working computational framework and developing a concrete understanding of how the diagnostic behaves in practice.
-
-The initial experiments were then extended to additional target distributions and initialization strategies. 
-As the experimental setup became more varied, differences in convergence behavior across dimensions and warmup lengths became increasingly apparent.
-
-These observations led to a change in the role of the experiments. Rather than simply asking whether the original results could be reproduced, the project began asking **why the observed behavior occurs**.
-
-This motivated a progression toward increasingly controlled experiments. 
-The computational framework was first extended to another MCMC implementation, after which initialization strategies were investigated more directly. 
-The experiments then moved toward analytically tractable target distributions, particularly multivariate normal distributions, where dimensionality, covariance structure, and posterior geometry can be controlled explicitly.
-
-The resulting research process is therefore not a collection of independent experiments. 
-Each stage was motivated by questions raised by the previous one.
+This project focuses on understanding that setting. In particular, it investigates how $\widehat{R}_{\nu}$ (nested R-hat) behaves when running many chains in parallel, how its behavior relates to sampling accuracy, and how initialization and warm-up affect the resulting convergence assessment.
 
 ## Research Journey
 
-The research developed through a sequence of increasingly focused questions:
+The project began with reproducing existing nested R-hat experiments. As the computational framework was extended to BlackJAX and additional initialization strategies were introduced, new patterns emerged in the convergence diagnostics. These observations motivated a closer investigation of how nested R-hat behaves across different dimensions and warm-up lengths. To better understand the underlying factors, the experiments then moved toward controlled multivariate normal targets, where dimensionality and covariance structure could be varied systematically. The investigation is still evolving. Current work explores additional initialization strategies, including clustering-based approaches, to better understand how initialization affects warm-up and convergence assessment.
 
+The research developed through the following progression:
 
 ```{mermaid}
 flowchart TD
-    A["Original nested R-hat work"] --> B["Reproduce existing experiments"]
-    B --> C["Extend target distributions"]
-    C --> D["Compare MCMC implementations"]
-    D --> E["Investigate initialization"]
-    E --> F["Study warmup-dependent behavior"]
-    F --> G["Move to controlled MVN targets"]
-    G --> H["Vary dimensionality and geometry"]
-    H --> I["Understand convergence diagnostics"]
+    A["Reproduce existing experiments"] 
+    --> B["Extend to BlackJAX implementations"]
+    --> C["Investigate Pathfinder initialization"]
+    --> D["Investigate convergence diagnostics"]
+    --> E["Move to controlled MVN targets"]
+    --> F["Vary dimensionality and geometry"]
+    --> G["Investigate alternative initialization strategies<br/>(Ongoing)"]
 ```
+
+Each stage was motivated by observations or questions raised in the preciding experiments The following chapters document this progression in more detail.
 
 ## Chapters
 
 ### 1. Motivation
 
 Why consider many-short-chain MCMC in the first place?  
-This chapter introduces the computational motivation behind running many short chains in parallel, comparing the traditional use of a small number of long chains consecutively and the many-short-chain setting.  
-The comparison provides the context for studying how convergence assessment may behave when MCMC computation is distributed across many short chains.
+This chapter introduces the computational motivation behind running many short chains in parallel, comparing the traditional use of a small number of long chains consecutively and the many-short-chain setting. The comparison provides the context for studying how convergence assessment may behave when MCMC computation is distributed across many short chains.
 
 [Read the chapter →](chapters/01-motivation.qmd)
 
 ### 2. Replication
 
-The investigation begins by reproducing experiments from the original work on $\hat{R}_{\nu}$.  
-This chapter introduces the experimental setup and shows the replicated results, establishing a baseline for the subsequent investigation.  
-The goal is to verify the original behavior in a reproducible computational framework before asking whether the same behavior persists under different implementations and experimental settings.
+The investigation begins by reproducing experiments from the original work on $\widehat{R}_{\nu}$.  
+This chapter introduces the experimental setup and presents the replicated results using TensorFlow Probability (TFP), establishing a baseline for the subsequent investigation. The goal is to reproduce the original behavior and establish a working computational framework before extending the experiments to other implementations and settings.
 
 [Read the chapter →](chapters/02-replication.qmd)
 
-### 3. Moving Beyond
+### 3. Moving Beyond: BlackJAX and Pathfinder
 
-The investigation then moves beyond the original implementation.  
-The experiments are reproduced using BlackJAX to examine whether the observed behavior persists across MCMC implementations.  
-The chapter also investigates initialization strategies, including Pathfinder-based initialization.  
-To make the comparison possible, the Pathfinder implementation in BlackJAX was modified to produce an initialization procedure closer to the constrained initialization used in the original experiments.
+The investigation then moves beyond the original implementation by transferring the experiments to BlackJAX. This allows us to examine whether the observed behavior persists across different MCMC implementation. 
+ 
+The chapter also investigates Pathfinder-assisted initialization and how it compares with the initialization strategies used in the original experiments. To make the comparison more meaningful, the Pathfinder implementation in BlackJAX was modified to produce an initialization procedure closer to the constrained initialization used in the original experiments.
 
-The resulting experiments compare different implementations and initialization strategies using scaled mean squared error and $\hat{R}_{\nu}$ across different warmup lengths.
+The resulting experiments compare different implementations and initialization strategies using scaled mean squared error and $\widehat{R}_{\nu}$ across different warm-up lengths.
 
 [Read the chapter →](chapters/03-moving-beyond.qmd)
 
-### 4. Discoveries
+### 4. Investigating Convergence Diagnostics
 
-The preceding experiments reveal several patterns that motivate further investigation.  
-In particular, the behavior of $\hat{R}_{\nu}$ appears to vary across dimensions and warmup lengths, raising questions about the role of the variance of individual variables and the overall geometry of the target distribution.
+The experiments in the previous chapters reveal patterns in the behavior of $\widehat{R}_{\nu}$ across different dimensions and warmup lengths. In particular, the distribution of $\widehat{R}_{\nu}$ values across individual variables raises questions about how convergence behavior varies within a multivariate target distribution.
 
-This chapter presents these observations through $\hat{R}_{\nu}$ histograms and selected highlight plots, where a subset of variables will be highlighted in the $\hat{R}_{\nu}$ vs. MSE plots across warmup lengths to show their behavior trends.  
-Rather than treating these patterns as isolated results, the chapter uses them to formulate new questions about what determines the behavior of $\hat{R}_{\nu}$ as MCMC progresses.
+This chapter examines these patterns through nested R-hat histograms, using the multivariate IRT experiments as a case study. By examining the distribution of the variance ratios underlying nested R-hat across variables and simulations, the investigation explores whether certain dimensions exhibit systematically different convergence behavior.
+
+These observations motivate further questions about the role of individual variable characteristics and the geometry of the target distribution.
 
 [Read the chapter →](chapters/04-discoveries.qmd)
 
-### 5. More Experiments
+### 5. Controlled Experiments with Multivariate Normal Targets
 
 To investigate the questions raised by the previous experiments, the study moves to multivariate normal targets.  
-Bivariate, trivariate, and 100-dimensional normal distributions allow dimensionality, variance, dependence, and geometry to be varied in a controlled setting while retaining a known target distribution.
+Bivariate, trivariate, and 100-dimensional normal distributions provide analytically tractable settings in which dimensionality, variance, dependence, and covariance structure can be controlled explicitly.
 
-The chapter presents both selected highlight plots and comparisons between sampling error and $\hat{R}_{\nu}$.  
-These experiments are used to examine whether the patterns observed earlier persist under systematically controlled changes in the target distribution.
+These experiments allow us to investigate whether the patterns observed in more complicated target distributions persist under controlled changes in dimensionality and geometry. They also provide a setting for examining how the relationship between initialization and the target distribution influences convergence assessment.
+
+The chapter presents selected highlight plots and comparisons between sampling error and nested $\hat{R}_{\nu}$.
 
 [Read the chapter →](chapters/05-more-experiments.qmd)
+
+### 6. Clustering-Based Initialization
+
+Building on the previous experiments, this chapter explores alternative initialization strategies based on clustering.
+
+The investigation considers different approaches to organizing initial states, including simple clustering-based initialization and Gaussian-based clustering. These methods aim to construct initial states that potentially reducing the amount of warm-up required.
+
+The chapter describes the implementation of these strategies, the experimental setup, and preliminary results across different target distributions. Particular attention is given to how the resulting initialization strategies affect $\widehat{R}_{\nu}$ and sampling accuracy as warm-up progresses.
+
+[Read the chapter →](chapters/06-clustering-initialization.qmd)
