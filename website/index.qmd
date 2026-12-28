@@ -8,36 +8,38 @@ This project investigates **many-short-chain Markov chain Monte Carlo (MCMC)** f
 
 Modern computing makes it increasingly practical to run many MCMC chains in parallel. 
 This creates potential advantages for computational efficiency, but also raises an important question: 
-**what can we reliably learn from many relatively short chains, and how do initialization and warmup affect that assessment?**
+**what can we reliably learn from many relatively short chains, and how do initialization and warm-up affect that assessment?**
 
-A central focus of this project is **nested $\hat{R}$ (nested R-hat)**, a convergence diagnostic designed for parallel MCMC that provides information about convergence at the level of individual dimensions of target distributions. 
-The original implementation and accompanying experiments are available in [Dr. Charles Margossian's nested R-hat repository](https://github.com/charlesm93/nested-rhat).
+A central focus of this project is **nested $\hat{R}$ (nested R-hat)**, a convergence diagnostic designed for parallel MCMC. By organizing chains hierarchically into superchains and subchains, it provides a framework for assessing convergence across individual dimensions of a target distribution. The project builds on the work of [Dr. Charles Margossian](https://github.com/charlesm93/nested-rhat), extending the investigation beyond the original experiments.
 
-The project extends beyond the original paper and examines **initialization strategies**, including initialization techniques mentioned in the paper (Constrained and Naive Initialization) as well as other potentially novel and insightful strategies. 
-By varying warmup length, target distributions, dimensionality, and posterior geometry, the experiments aim to better understand the interaction between initialization, warmup, convergence diagnostics, and sampling accuracy.
+In particular, this project investigates how different initialization strategies interact with warm-up and convergence assessment. Starting with the constrained and naive initialization techniques discussed in the paper, the experiments expand to include Pathfinder-assisted initialization and clustering-based approaches. By examining different target distributions, dimensionalities, and posterior geometries, the project explores why initialization strategies can behave differently across sampling problems, and what these differences mean for assessing convergence and sampling accuracy.
 
 ## Research Questions
 
-The investigation^[Initially!] is organized around several questions:
+Research questions of this project emerged through an evolving process. 
 
-- How does nested R-hat behave as many-short-chain MCMC progresses through warmup and sampling?
+### Where it started:
+
+The project initially focused on understanding the relationship between nested R-hat and sampling accuracy. I wanted to investigate whether nested R-hat could provide useful information about how sampling quality develops throughout warm-up and sampling process. The initial questions were:
+
+- How does nested R-hat behave as many-short-chain MCMC progresses through warm-up and sampling process?
 - How does nested R-hat relate to measures of sampling error?
-- How do we exploit the relationship captured to utilize nested R-hat in practice?
+- Can the relationship between nested R-hat and sampling error inform practical decisions?
 
-After some investigations, we had more questions^[and sub-questions], and the original questions were not really answered:
+### Where it went:
+
+As the experiments developed, some results raised questions that weren't part of the original plan^[Quite a few, actually.]. In particular, initialization appeared to play a substantial role in the behavior of nested R-hat across different target distributions. This led to a broader set of questions:
 
 - How does initialization affect convergence across different target distributions and dimensions?
-  - Why does pathfinder-assisted initialization has (relatively) bad performance for certain target distributions?
-- Can alternative initialization strategies improve the efficiency or reliability of warmup? How do we quantify the effects?
+  - Why does pathfinder-assisted initialization perform differently for certain target distributions?
+- Can alternative initialization strategies improve the efficiency or reliability of warm-up? How do we quantify the effects?
 - How do dimensionality and target geometry influence these relationships?
 
 ## Research Journey
 
-The project developed through a sequence of increasingly controlled experiments, beginning with reproduction of existing nested R-hat results and extending toward cross-framework validation, initialization strategies, and controlled experiments on multivariate normal targets.
+This project did not follow a straight path from questions to answers. It developed through a sequence of experiments, with each stage revealing new observations and motivating the next. Rather than presenting only the final results, I wanted to document how the investigation developed, including the reasoning behind different experimental decisions and the questions that emerged along the way:
 
-Explore the research process:
-
-- **[Research Story](research.qmd)** — the development of the project and the reasoning behind each stage of the investigation.
-- **[Experiments](experiments.qmd)** — experimental design, sampling configurations, target distributions, and evaluation metrics.
-- **[Results](results.qmd)** — current observations, findings, and open questions.
-- **[Reproducibility](reproducibility.qmd)** — computational frameworks, code organization, and resources for reproducing the experiments.
+- **[Research Story](research.qmd)** — Explore the development of this project through a series of chapters.
+- **[Experiments](experiments.qmd)** — Find experimental design, sampling configurations, target distributions, and evaluation metrics here.
+- **[Results](results.qmd)** — Explore the observations, findings, and open questions.
+- **[Reproducibility](reproducibility.qmd)** — Find implementation details, computational frameworks, code organization, and resources for reproducing the experiments.
