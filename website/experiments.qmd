@@ -1,20 +1,60 @@
 ---
-title: "Experiments"
+title: "Experimental Design"
 ---
 
-# Experimental Design
+### Software and Computational Environment
 
-## Sampling Framework
+The experiments were implemented using TensorFlow Probability (TFP) and BlackJAX in Python. The corresponding software environments are summarized below.
 
-[TFP / BlackJAX]
+The experiments were conducted using Google Colab with GPU acceleration. NVIDIA A100 GPUs were the primary computational hardware, although the available GPU varied across sessions.
 
-## Initialization
+<details>
+<summary><strong>TFP Environment</strong></summary>
+
+| Component | Version |
+|---|---|
+| Python | 3.13.18 |
+| TensorFlow | 2.22.0 |
+| TensorFlow Probability | 0.25.0 |
+| JAX | 0.11.1 |
+| JAXlib | 0.11.1 |
+| NumPy | 2.4.6 |
+| SciPy | 1.16.3 |
+
+</details>
+
+<details>
+<summary><strong>BlackJAX Environment</strong></summary>
+
+| Component | Version |
+|---|---|
+| Python | 3.13.18 |
+| BlackJAX | 1.7.1 |
+| JAX | 0.12.2 |
+| JAXlib | 0.12.2 |
+| NumPy | 2.4.6 |
+| SciPy | 1.16.3 |
+| TensorFlow | 2.22.0 |
+
+</details>
+
+## Initialization Strategies
+
+Several initialization strategies were investigated to examine how the initial configuration of multiple short chains affects convergence assessment. These strategies include independent initialization, constrained initialization, Pathfinder-based initialization, and clustering-based approaches.
 
 ### Naive
 
+Under naive initialization, each subchain is assigned an independently generated initial position from the specified initialization distribution. Consequently, subchains within the same superchain may begin at different locations.
+
 ### Constrained
 
-### PathFinder
+Under constrained initialization, all subchains within the same superchain share an identical initial position, while different superchains are initialized independently. This produces an initial configuration with no within-superchain variation, allowing the effect of warmup on the development of within-superchain variation to be investigated.
+
+### Pathfinder-Assisted Initialization
+
+Pathfinder-assisted initialization uses BlackJAX's multipath Pathfinder routine to generate initial positions for the superchains. Initial positions are resampled from the resulting Pathfinder samples using Pareto-smoothed importance sampling (PSIS) weights. The returned positions are then assigned to all subchains within their corresponding superchains, following the same hierarchical initialization structure as constrained initialization.
+
+Although the Pathfinder routine also computes an inverse mass matrix and step-size information, these adaptation outputs are not transferred to the subsequent MCMC run. The Pathfinder routine is called with zero adaptation steps, and only its generated initial positions are retained. Subsequent warmup and sampling are performed separately using ChEES-HMC, with its own adaptation procedure.
 
 ## Target Distributions
 
@@ -36,17 +76,13 @@ title: "Experiments"
 
 | Factor | Values |
 |---|---|
-| Dimension | 2, 100, ... |
-| Warmup | ... |
-| Initialization | Naive, Constrained, PathFinder |
+| Dimension |Target distribution-specific |
+| Warm-up Lengths | [10, 20, 30, ..., 100, 200, 300, ..., 1000] |
+| Initialization | Naive, Constrained, PathFinder-Assisted, Simple-Cluster, Gaussian-Cluster |
 | Covariance | Diagonal, AR(1), ... |
 
-## Metrics
+## Evaluation Metrics
 
-### Nested $\widehat{R}$
+### $\widehat{R}_{\nu}$ (Nested R-hat)
 
 ### MSE
-
-### ESS
-
-[etc.]
