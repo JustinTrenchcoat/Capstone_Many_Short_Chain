@@ -94,21 +94,21 @@ Target distributions used from the original paper are: Rosenbrock distribution, 
 
 ### Scaled Squared Error
 
-In this experiment, each subchain contributes a single post-warmup draw (\(N=1\)). Let \(f_j(\theta)=\theta_j\) denote the \(j\)-th parameter coordinate, and let \(f_j^{(1mk)}\) denote its value from subchain \(m\) in superchain \(k\).
+In this experiment, each subchain contributes a single post-warmup draw $N=1$. Let $f_j(\theta)=\theta_j$ denote the $j$-th parameter coordinate, and let $f_j^{(1mk)}$ denote its value from subchain $m$ in superchain $k$.
 
-The Monte Carlo estimator is calculated by averaging the \(KM\) retained draws:
+The Monte Carlo estimator is calculated by averaging the $KM$retained draws:
 
-\[
+$$
 \bar{f}_j^{(1\cdot\cdot)}
 =
 \frac{1}{KM}
 \sum_{k=1}^{K}\sum_{m=1}^{M}
 f_j^{(1mk)}.
-\]
+$$
 
 Following [@nestedR], the scaled squared error (SSE) measures the squared deviation of this estimator from the target expectation, standardized by the target variance:
 
-\[
+$$
 \operatorname{SSE}_j
 =
 \frac{
@@ -120,6 +120,6 @@ Following [@nestedR], the scaled squared error (SSE) measures the squared deviat
 }{
 \operatorname{Var}_{p}(f_j)
 }.
-\]
+$$
 
 The target expectation and variance are computed from the known target distribution. Thus, SSE evaluates the estimation error relative to the target distribution rather than relying on estimates of its moments from the MCMC output.
