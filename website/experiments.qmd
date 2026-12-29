@@ -65,6 +65,7 @@ Under Gaussian-clusters initialization, $K$ anchor positions are independently d
 ## Target Distributions
 
 ### Paper Distributions
+Target distributions used from the original paper are: Rosenbrock distribution, Eight Schools distribution, and Item Response distribution. The specifications are the same as the original setup.
 
 ### Multivariate Normal
 
