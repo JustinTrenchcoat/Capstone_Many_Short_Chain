@@ -56,6 +56,12 @@ Pathfinder-assisted initialization uses BlackJAX's multipath Pathfinder routine 
 
 Although the Pathfinder routine also computes an inverse mass matrix and step-size information, these adaptation outputs are not transferred to the subsequent MCMC run. The Pathfinder routine is called with zero adaptation steps, and only its generated initial positions are retained. Subsequent warmup and sampling are performed separately using ChEES-HMC, with its own adaptation procedure.
 
+### Simple-Cluster Initialization
+The original paper [@nestedR] suggested a novel initialization strategy at the discussion section as a solution to reduce the variance of monte carlo estimator due to using constrained initialization: All $KM$ initial positions are drawn independently from the initialization distribution and then clustered according to their locations in parameter space; the resulting clusters determine the assignment of chains to superchains, so chains with more similar initial positions are grouped together.
+
+### Gaussian-Clusters Initialization
+Under Gaussian-clusters initialization, $K$ anchor positions are independently drawn from the initialization distribution. Each anchor serves as the center of a Gaussian distribution from which the initial positions of its corresponding $M$ subchains are independently drawn. Thus, subchains within the same superchain are initialized around a common anchor, allowing within-superchain variation while retaining a clustered initial configuration.
+
 ## Target Distributions
 
 ### Paper Distributions
@@ -78,11 +84,41 @@ Although the Pathfinder routine also computes an inverse mass matrix and step-si
 |---|---|
 | Dimension |Target distribution-specific |
 | Warm-up Lengths | [10, 20, 30, ..., 100, 200, 300, ..., 1000] |
-| Initialization | Naive, Constrained, PathFinder-Assisted, Simple-Cluster, Gaussian-Cluster |
-| Covariance | Diagonal, AR(1), ... |
+| Number of Superchains ($K$)| 16 |
+| Number of Subchains per Superchain ($M$) | 128|
+| Number of Samples used per Subchain | 1 |
+
 
 ## Evaluation Metrics
 
-### $\widehat{R}_{\nu}$ (Nested R-hat)
+### Scaled Squared Error
 
-### MSE
+In this experiment, each subchain contributes a single post-warmup draw (\(N=1\)). Let \(f_j(\theta)=\theta_j\) denote the \(j\)-th parameter coordinate, and let \(f_j^{(1mk)}\) denote its value from subchain \(m\) in superchain \(k\).
+
+The Monte Carlo estimator is calculated by averaging the \(KM\) retained draws:
+
+\[
+\bar{f}_j^{(1\cdot\cdot)}
+=
+\frac{1}{KM}
+\sum_{k=1}^{K}\sum_{m=1}^{M}
+f_j^{(1mk)}.
+\]
+
+Following [@nestedR], the scaled squared error (SSE) measures the squared deviation of this estimator from the target expectation, standardized by the target variance:
+
+\[
+\operatorname{SSE}_j
+=
+\frac{
+\left(
+\bar{f}_j^{(1\cdot\cdot)}
+-
+\mathbb{E}_{p}[f_j]
+\right)^2
+}{
+\operatorname{Var}_{p}(f_j)
+}.
+\]
+
+The target expectation and variance are computed from the known target distribution. Thus, SSE evaluates the estimation error relative to the target distribution rather than relying on estimates of its moments from the MCMC output.
